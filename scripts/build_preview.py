@@ -12,6 +12,21 @@ import pandas as pd
 W, H = 960, 620
 BG, PANEL, GRID = "#0b1220", "#0d2137", "#1e3a56"
 TEXT, MUTED, BLUE, TEAL, AMBER = "#dbe7f5", "#9fb3c8", "#38bdf8", "#2dd4bf", "#fbbf24"
+MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def month_range_label(months) -> str:
+    parsed = sorted({str(month) for month in months})
+    if not parsed:
+        return "Unknown period"
+    first, last = parsed[0], parsed[-1]
+    y1, m1 = int(first[:4]), int(first[5:7])
+    y2, m2 = int(last[:4]), int(last[5:7])
+    if y1 == y2:
+        if m1 == m2:
+            return f"{MONTH_ABBR[m1 - 1]} {y1}"
+        return f"{MONTH_ABBR[m1 - 1]}-{MONTH_ABBR[m2 - 1]} {y1}"
+    return f"{MONTH_ABBR[m1 - 1]} {y1} - {MONTH_ABBR[m2 - 1]} {y2}"
 
 
 def panel(x, y, w, h, title):
@@ -70,11 +85,12 @@ def build_preview(results_dir: Path, out_path: Path) -> None:
     stats = json.loads((results_dir / "prepare_stats.json").read_text())
     total = int(q1["trips"].sum())
     revenue = float(q1["revenue"].sum())
+    period = month_range_label(q1["pickup_month"])
 
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Segoe UI,Arial,sans-serif">',
         f'<rect width="{W}" height="{H}" rx="10" fill="{BG}"/>',
-        f'<text x="24" y="32" fill="#edf5ff" font-size="18" font-weight="700">NYC Yellow Taxi - Jan-Mar 2024 - {total:,} clean trips</text>',
+        f'<text x="24" y="32" fill="#edf5ff" font-size="18" font-weight="700">NYC Yellow Taxi - {html.escape(period)} - {total:,} clean trips</text>',
         f'<text x="24" y="51" fill="{MUTED}" font-size="10">PySpark local[2] - {stats["raw_rows"]:,} raw rows -> {stats["clean_rows"]:,} clean '
         f'({stats["retained_pct"]}%) - {stats["pickup_date_partitions"]} pickup_date partitions - ${revenue / 1e6:.1f}M total amount</text>',
     ]
