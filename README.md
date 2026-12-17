@@ -33,6 +33,19 @@ bash scripts/run_all.sh
 
 `run_all.sh` creates `.venv`, installs `requirements.txt`, downloads the data, runs `spark_jobs.prepare`, `spark_jobs.analyze`, `scripts/build_report.py`, `scripts/build_preview.py` and `pytest`. It takes about 2-3 minutes on 2 vCPU and was run end to end from a fresh copy on 2026-12-17 UTC with exit code 0. Individual commands are in `scripts/run_all.sh`.
 
+Other months: download them, then let `prepare` pick up every `yellow_tripdata_*.parquet` in `data/raw` (or pass `--months`):
+
+```bash
+.venv/bin/python download_data.py --months 2024-01 2024-02
+PYTHONPATH=. .venv/bin/python -m spark_jobs.prepare --months 2024-01 2024-02
+PYTHONPATH=. .venv/bin/python -m spark_jobs.analyze
+.venv/bin/python scripts/build_report.py
+.venv/bin/python scripts/build_preview.py
+PYTHONPATH=. .venv/bin/python -m pytest -q
+```
+
+This overwrites `results/*.csv`, `results/prepare_stats.json`, `results/report.html` and `docs/report-preview.svg`. Month bounds and report/preview period labels are derived from the selected months.
+
 ## Measured results and environment
 
 Full run on 2026-12-17 UTC, Linux (2 vCPU, 3.8 GB RAM), PySpark 3.5.3, Java 17 via `jdk4py==17.0.9.2`, `local[2]`, driver 1500 MB, 8 shuffle partitions:
@@ -42,18 +55,20 @@ Full run on 2026-12-17 UTC, Linux (2 vCPU, 3.8 GB RAM), PySpark 3.5.3, Java 17 v
 
 `requirements.txt` pins `pyspark==3.5.3`, `jdk4py==17.0.9.2` and `setuptools==84.2.1` because Spark 3.5 fails on JDK 25 and `toPandas()` needs `distutils` on Python 3.12. `Airport_fee` (capital A) is checked at read time.
 
+`download_data.py` validates `YYYY-MM` months, streams to a `.part` file with retries, checks `Content-Length` against bytes written when the server sends it, rejects empty files, checks that Parquet files are readable and have at least one row, and removes `.part` files on failure. Existing files are skipped only if they pass the same checks; `--force` downloads again.
+
 ## Tests and CI
 
-GitHub Actions runs `PYTHONPATH=. python -m pytest -q` on every push (badge above). Local run: **11 passed in 14.82 s**.
+GitHub Actions runs `PYTHONPATH=. python -m pytest -q` on every push (badge above). Local run on 2026-12-17 UTC after the integrity and month changes: **17 passed in 15.24 s**.
 
-`tests/test_pipeline.py` covers cleaning and all validity filters, edge cases (zero fare, unknown payment, boundary duration/distance/passengers, 1 mph floor), missing-column error, all six queries, `prepare.py` writing/reading partitioned Parquet and its stats, missing inputs, month validation, downloader skip/force/cleanup, dynamic report generation, committed report freshness, and SVG preview rendering.
+`tests/test_pipeline.py` covers cleaning and all validity filters, edge cases (zero fare, unknown payment, boundary duration/distance/passengers, 1 mph floor), missing-column error, all six queries, `prepare.py` writing/reading partitioned Parquet and its stats, missing inputs, month validation and bounds, `prepare --months` filtering (only the selected month is kept and partitioned), `find_inputs` month selection, downloader skip/force/cleanup, Content-Length truncation rejection, unreadable Parquet rejection, stale `.part` cleanup, dynamic report generation and period labels, committed report freshness, and SVG preview rendering.
 
-Limits: the pipeline is hard-coded to Q1 2024 (`spark_jobs/clean.py`); other months are not supported. Only local Spark mode was run: no cluster, cloud storage, orchestration or streaming. Per-rule drop counts were not measured. Not tested on Windows or macOS.
+Limits: only Jan-Mar 2024 was processed on full TLC data (one window, 9.55M rows). Other months are supported in code and tested on the synthetic Spark fixture, but other real months were not downloaded or run. Only local Spark mode was run: no cluster, cloud storage, orchestration or streaming. Per-rule drop counts were not measured. Not tested on Windows or macOS.
 
 ## How it works
 
-1. `download_data.py` validates `YYYY-MM` months, streams TLC Parquet and the zone CSV into `data/raw/` via `.part` files with retries, and skips existing files unless `--force` is passed.
+1. `download_data.py` validates `YYYY-MM` months, streams TLC Parquet and the zone CSV into `data/raw/` via `.part` files with retries, verifies size and Parquet readability, and skips existing valid files unless `--force` is passed.
 2. `session.py` enables bundled Java 17 (`jdk4py`) and builds a UTC SparkSession with Snappy output.
-3. `prepare.py` finds raw files, caches raw trips, calls `clean_trips` (filters, derived fields, zone broadcast join), writes Parquet partitioned by `pickup_date`, reads it back, and writes `results/prepare_stats.json`.
+3. `prepare.py` finds raw files (selected months or all `yellow_tripdata_*.parquet`), derives the inclusive/exclusive date window, caches raw trips, calls `clean_trips` (filters, derived fields, zone broadcast join), writes Parquet partitioned by `pickup_date`, reads it back, and writes `results/prepare_stats.json` with `months` and `monthly`.
 4. `analyze.py` caches the curated data, runs the six functions in `queries.py`, and writes each CSV plus `results/summary.json`.
-5. `scripts/build_report.py` renders `results/report.html` from the CSVs with all narrative numbers computed from data; `scripts/build_preview.py` renders `docs/report-preview.svg`.
+5. `scripts/build_report.py` renders `results/report.html` from the CSVs with all narrative numbers and the month range label computed from data; `scripts/build_preview.py` renders `docs/report-preview.svg` from the same results.
