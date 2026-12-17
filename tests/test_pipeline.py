@@ -1,19 +1,22 @@
 """Tests for cleaning, prepare, queries, report generation, and downloader."""
 
 import shutil
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from pyspark.sql.types import DoubleType, IntegerType, LongType, StringType, StructField, StructType, TimestampType
 
-from download_data import download, parse_months
+from download_data import download, parse_months, validate_file
 from scripts.build_preview import build_preview
 from scripts.build_report import build_report
 from spark_jobs import queries
 from spark_jobs.clean import clean_trips, select_columns
-from spark_jobs.prepare import find_inputs, run_prepare
+from spark_jobs.months import month_bounds
+from spark_jobs.prepare import find_inputs, months_from_files, run_prepare
 from spark_jobs.session import build_spark
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -152,12 +155,53 @@ def test_prepare_writes_partitioned_dataset(spark, tmp_path):
     assert "pickup_date=2024-01-15" in {p.name for p in out.iterdir()}
 
 
+def test_prepare_processes_only_requested_months(spark, tmp_path):
+    trips, zones = fixture(spark)
+    out = tmp_path / "feb_only"
+    stats = run_prepare(trips, zones, out, months=["2024-02"])
+    assert stats["raw_rows"] == 10
+    assert stats["clean_rows"] == 1
+    assert stats["dropped_rows"] == 9
+    assert stats["retained_pct"] == 10.0
+    assert stats["pickup_date_partitions"] == 1
+    assert stats["months"] == ["2024-02"]
+    assert stats["monthly"] == [{"pickup_month": "2024-02", "trips": 1, "revenue": 70.0}]
+    assert spark.read.parquet(str(out)).count() == 1
+    assert [p.name for p in out.iterdir() if p.is_dir()] == ["pickup_date=2024-02-02"]
+
+
+def test_month_bounds_cover_selected_months():
+    assert month_bounds(["2024-01", "2024-03"]) == (date(2024, 1, 1), date(2024, 4, 1))
+    assert month_bounds(["2024-12"]) == (date(2024, 12, 1), date(2025, 1, 1))
+    with pytest.raises(ValueError, match="YYYY-MM"):
+        month_bounds(["2024-13"])
+    with pytest.raises(ValueError, match="at least one month"):
+        month_bounds([])
+
+
 def test_find_inputs_errors_on_missing_files(tmp_path):
     with pytest.raises(FileNotFoundError, match="download_data.py"):
         find_inputs(tmp_path, tmp_path / "zones.csv")
     (tmp_path / "yellow_tripdata_2024-01.parquet").write_bytes(b"x")
     with pytest.raises(FileNotFoundError, match="zone lookup"):
         find_inputs(tmp_path, tmp_path / "zones.csv")
+
+
+def test_find_inputs_honours_months(tmp_path):
+    zones = tmp_path / "taxi_zone_lookup.csv"
+    zones.write_text("LocationID,Borough,Zone,service_zone\n", encoding="utf-8")
+    jan = tmp_path / "yellow_tripdata_2024-01.parquet"
+    feb = tmp_path / "yellow_tripdata_2024-02.parquet"
+    jan.write_bytes(b"x")
+    feb.write_bytes(b"x")
+    files, zones_path = find_inputs(tmp_path, zones, months=["2024-02"])
+    assert files == [feb] and zones_path == zones
+    assert months_from_files(files) == ["2024-02"]
+    all_files, _ = find_inputs(tmp_path, zones)
+    assert all_files == [jan, feb]
+    assert months_from_files(all_files) == ["2024-01", "2024-02"]
+    with pytest.raises(FileNotFoundError, match="2024-03"):
+        find_inputs(tmp_path, zones, months=["2024-03"])
 
 
 def test_parse_months_validates_format():
@@ -190,6 +234,66 @@ def test_download_cleans_part_file_on_failure(tmp_path):
     assert not target.with_suffix(target.suffix + ".part").exists()
 
 
+def test_download_checks_parquet_and_cleans_stale_part(tmp_path):
+    src = tmp_path / "source.parquet"
+    pq.write_table(pa.table({"value": [1, 2, 3]}), src)
+    target = tmp_path / "out" / "trips.parquet"
+    stale_part = target.with_suffix(target.suffix + ".part")
+    stale_part.parent.mkdir(parents=True)
+    stale_part.write_bytes(b"stale partial download")
+    download(src.as_uri(), target)
+    assert not stale_part.exists()
+    assert pq.ParquetFile(target).metadata.num_rows == 3
+    # A corrupt existing Parquet fails validation and is downloaded again.
+    target.write_bytes(b"not a parquet file")
+    download(src.as_uri(), target)
+    assert pq.ParquetFile(target).metadata.num_rows == 3
+    assert target.read_bytes() == src.read_bytes()
+
+
+def test_download_rejects_invalid_parquet_and_cleans_up(tmp_path):
+    src = tmp_path / "bad.parquet"
+    src.write_bytes(b"not a parquet file")
+    target = tmp_path / "out" / "bad.parquet"
+    with pytest.raises(RuntimeError, match="download failed after 1 attempts"):
+        download(src.as_uri(), target, retries=1)
+    assert not target.exists()
+    assert not target.with_suffix(target.suffix + ".part").exists()
+
+
+def test_download_rejects_truncated_content_length(monkeypatch, tmp_path):
+    class TruncatedResponse:
+        headers = {"Content-Length": "100"}
+
+        def __init__(self):
+            self.sent = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, size=-1):
+            if self.sent:
+                return b""
+            self.sent = True
+            return b"short"
+
+    monkeypatch.setattr(
+        "urllib.request.urlopen", lambda url, timeout: TruncatedResponse()
+    )
+    target = tmp_path / "out" / "file.csv"
+    with pytest.raises(RuntimeError, match="download failed after 1 attempts"):
+        download("https://example.invalid/file.csv", target, retries=1)
+    assert not target.exists()
+    assert not target.with_suffix(target.suffix + ".part").exists()
+    empty = tmp_path / "empty.csv"
+    empty.write_bytes(b"")
+    with pytest.raises(OSError, match="empty"):
+        validate_file(empty)
+
+
 def test_report_builder_uses_results_dynamically(tmp_path):
     results = tmp_path / "results"
     results.mkdir()
@@ -198,6 +302,7 @@ def test_report_builder_uses_results_dynamically(tmp_path):
     shutil.copy(ROOT / "results" / "prepare_stats.json", results / "prepare_stats.json")
 
     rendered = build_report(results)
+    assert "NYC Yellow Taxi - January-March 2024" in rendered
     assert "8,463,166" in rendered and "611,170" in rendered
     assert "JFK Airport leads revenue ($31.0M from 385,936 trips, 13.41% of revenue)" in rendered
     assert "Credit card = 84.06% of clean trips; 95.16% of card trips recorded a tip." in rendered
@@ -222,5 +327,6 @@ def test_preview_renders_svg_from_results(tmp_path):
     build_preview(ROOT / "results", out)
     text = out.read_text(encoding="utf-8")
     assert text.startswith("<svg") and text.rstrip().endswith("</svg>")
+    assert "NYC Yellow Taxi - Jan-Mar 2024" in text
     assert "8,463,166" in text and "611,170" in text and "slowest 17:00" in text
     assert "Credit card" in text and "25.37%" in text
