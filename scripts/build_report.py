@@ -10,6 +10,10 @@ from pathlib import Path
 import pandas as pd
 
 DEFAULT_RESULTS = Path("results")
+MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
 STYLE = (
     "body{font:12px/1.45 system-ui,Arial,sans-serif;background:#0b1220;color:#dbe7f5;margin:0;padding:16px}"
     "h1{font-size:19px;margin:0 0 3px}h2{font-size:13px;margin:13px 0 2px;color:#7dd3fc}p{margin:0 0 5px;color:#9fb3c8;font-size:11px}"
@@ -20,6 +24,20 @@ STYLE = (
     ".b{display:inline-block;height:7px;border-radius:3px;background:linear-gradient(90deg,#38bdf8,#2dd4bf)}"
     "svg{background:#0d2137;border:1px solid #1e3a56;border-radius:6px;margin:3px 0;display:block}"
 )
+
+
+def month_range_label(months) -> str:
+    parsed = sorted({str(month) for month in months})
+    if not parsed:
+        return "Unknown period"
+    first, last = parsed[0], parsed[-1]
+    y1, m1 = int(first[:4]), int(first[5:7])
+    y2, m2 = int(last[:4]), int(last[5:7])
+    if y1 == y2:
+        if m1 == m2:
+            return f"{MONTH_NAMES[m1 - 1]} {y1}"
+        return f"{MONTH_NAMES[m1 - 1]}-{MONTH_NAMES[m2 - 1]} {y1}"
+    return f"{MONTH_NAMES[m1 - 1]} {y1} - {MONTH_NAMES[m2 - 1]} {y2}"
 
 
 def line_svg(values, labels, color="#38bdf8"):
@@ -74,6 +92,7 @@ def build_report(results_dir: Path = DEFAULT_RESULTS, out_path: Path | None = No
     total_tips = q1["tips"].sum()
     avg_total = total_revenue / total if total else 0.0
     months = list(q1["pickup_month"])
+    period = month_range_label(months)
     month_leader = q1.loc[q1["trips"].idxmax()]
     months_sorted = q1.sort_values("pickup_month")
     growth = (
@@ -159,8 +178,8 @@ def build_report(results_dir: Path = DEFAULT_RESULTS, out_path: Path | None = No
     ]
     body = "".join(f"<h2>{html.escape(t)}</h2><p>{html.escape(n)}</p>{b}" for t, n, b in sections)
     out = (
-        f'<!doctype html><meta charset="utf-8"><title>NYC Yellow Taxi - Q1 2024</title><style>{STYLE}</style>'
-        f"<h1>NYC Yellow Taxi - January-March 2024</h1><p>PySpark local[2] - {total:,} clean trips - "
+        f'<!doctype html><meta charset="utf-8"><title>NYC Yellow Taxi - {html.escape(period)}</title><style>{STYLE}</style>'
+        f"<h1>NYC Yellow Taxi - {html.escape(period)}</h1><p>PySpark local[2] - {total:,} clean trips - "
         f"{st['pickup_date_partitions']} pickup_date partitions - {st['clean_seconds']} s clean/write - "
         f"avg total ${avg_total:.2f}</p>" + body + "</html>\n"
     )
