@@ -45,13 +45,11 @@ def select_columns(df: DataFrame) -> DataFrame:
 
 
 def clean_trips(df: DataFrame, zones: DataFrame | None = None) -> DataFrame:
-    """Apply validity rules, derive analysis fields, and optionally join pickup zones."""
+    """Apply Q1 2024 validity rules, derive analysis fields, and optionally join pickup zones."""
     df = select_columns(df)
     pickup = F.col("tpep_pickup_datetime")
     dropoff = F.col("tpep_dropoff_datetime")
-    duration = (
-        F.unix_timestamp(dropoff) - F.unix_timestamp(pickup)
-    ) / F.lit(60.0)
+    duration = (F.unix_timestamp(dropoff) - F.unix_timestamp(pickup)) / F.lit(60.0)
     distance = F.col("trip_distance").cast("double")
     fare = F.col("fare_amount").cast("double")
     total = F.col("total_amount").cast("double")
@@ -71,30 +69,33 @@ def clean_trips(df: DataFrame, zones: DataFrame | None = None) -> DataFrame:
         & (fare <= 1000.0)
         & (total > 0.0)
         & (total <= 2000.0)
-        & (F.col("passenger_count").between(0, 8))
+        & F.col("passenger_count").between(0, 8)
         & (F.col("PULocationID").between(1, 263))
         & (F.col("DOLocationID").between(1, 263))
     )
-    enriched = df.where(valid).withColumn("trip_duration_min", F.round(duration, 2)).withColumn(
-        "trip_distance_mi", F.round(distance, 2)
-    ).withColumn("pickup_date", F.to_date(pickup)).withColumn(
-        "pickup_hour", F.hour(pickup)
-    ).withColumn("day_of_week", F.dayofweek(pickup)).withColumn(
-        "speed_mph", F.round(distance / (duration / F.lit(60.0)), 2)
-    ).withColumn(
-        "tip_pct", F.when(fare > 0, F.round(tip / fare * 100.0, 2)).otherwise(F.lit(None))
-    ).withColumn(
-        "is_airport", F.col("PULocationID").isin(AIRPORT_ZONES)
-    ).withColumn(
-        "payment_label",
-        F.coalesce(
-            F.create_map(*[x for k, v in PAYMENT_LABELS.items() for x in (F.lit(k), F.lit(v))])[F.col("payment_type").cast("int")],
-            F.lit("Other"),
-        ),
-    ).where(F.col("speed_mph").between(1.0, 80.0)).withColumn(
-        "pickup_month", F.date_format(pickup, "yyyy-MM")
-    ).withColumnRenamed("PULocationID", "pickup_location_id").withColumnRenamed(
-        "DOLocationID", "dropoff_location_id"
+    enriched = (
+        df.where(valid)
+        .withColumn("trip_duration_min", F.round(duration, 2))
+        .withColumn("trip_distance_mi", F.round(distance, 2))
+        .withColumn("pickup_date", F.to_date(pickup))
+        .withColumn("pickup_hour", F.hour(pickup))
+        .withColumn("day_of_week", F.dayofweek(pickup))
+        .withColumn("speed_mph", F.round(distance / (duration / F.lit(60.0)), 2))
+        .withColumn("tip_pct", F.when(fare > 0, F.round(tip / fare * 100.0, 2)).otherwise(F.lit(None)))
+        .withColumn("is_airport", F.col("PULocationID").isin(AIRPORT_ZONES))
+        .withColumn(
+            "payment_label",
+            F.coalesce(
+                F.create_map(*[x for k, v in PAYMENT_LABELS.items() for x in (F.lit(k), F.lit(v))])[
+                    F.col("payment_type").cast("int")
+                ],
+                F.lit("Other"),
+            ),
+        )
+        .where(F.col("speed_mph").between(1.0, 80.0))
+        .withColumn("pickup_month", F.date_format(pickup, "yyyy-MM"))
+        .withColumnRenamed("PULocationID", "pickup_location_id")
+        .withColumnRenamed("DOLocationID", "dropoff_location_id")
     )
 
     if zones is not None:
@@ -108,8 +109,3 @@ def clean_trips(df: DataFrame, zones: DataFrame | None = None) -> DataFrame:
             F.broadcast(lookup), enriched.pickup_location_id == F.col("zone_id"), "left"
         ).drop("zone_id")
     return enriched
-
-
-def quality_counts(df: DataFrame) -> dict[str, int]:
-    """Row counts used in the prepare report (raw source is already selected)."""
-    return {"raw_rows": df.count()}
