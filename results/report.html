@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>NYC Yellow Taxi - Q1 2024</title>
+<style>body{font:12px/1.45 system-ui,Arial,sans-serif;background:#0b1220;color:#dbe7f5;margin:0;padding:16px}h1{font-size:19px;margin:0 0 3px}h2{font-size:13px;margin:13px 0 2px;color:#7dd3fc}p{margin:0 0 5px;color:#9fb3c8;font-size:11px}table{border-collapse:collapse;font-size:10px;margin:3px 0}td,th{border-bottom:1px solid #1e3a56;padding:2px 5px;text-align:left}th{color:#7dd3fc}.chart{background:#0d2137;border:1px solid #1e3a56;border-radius:6px;padding:4px 8px;margin:4px 0}.r{display:flex;align-items:center;gap:5px;height:14px;font-size:9.5px}.l{width:118px;color:#9fb3c8;overflow:hidden;white-space:nowrap}.b{display:inline-block;height:7px;border-radius:3px;background:linear-gradient(90deg,#38bdf8,#2dd4bf)}svg{background:#0d2137;border:1px solid #1e3a56;border-radius:6px;margin:3px 0;display:block}</style>
+<h1>NYC Yellow Taxi - January-March 2024</h1>
+<p>PySpark local[2] - 8,463,166 clean trips - 91 pickup_date partitions - 35.89 s clean/write</p>
+<h2>1. Monthly volume and revenue</h2>
+<p>8,463,166 clean trips / 9,554,778 raw rows (88.58% kept). March leads: 3,031,189 trips, $84.6M total amount.</p>
+<div class="chart">
+<div class="r">
+<span class="l">2024-01</span>
+<span class="b" style="width:139px">
+</span>
+<span>$73.3M</span>
+</div>
+<div class="r">
+<span class="l">2024-02</span>
+<span class="b" style="width:139px">
+</span>
+<span>$73.3M</span>
+</div>
+<div class="r">
+<span class="l">2024-03</span>
+<span class="b" style="width:160px">
+</span>
+<span>$84.6M</span>
+</div>
+</div>
+<div class="chart">
+<div class="r">
+<span class="l">2024-01</span>
+<span class="b" style="width:143px">
+</span>
+<span>2716k trips</span>
+</div>
+<div class="r">
+<span class="l">2024-02</span>
+<span class="b" style="width:143px">
+</span>
+<span>2716k trips</span>
+</div>
+<div class="r">
+<span class="l">2024-03</span>
+<span class="b" style="width:160px">
+</span>
+<span>3031k trips</span>
+</div>
+</div>
+<h2>2. Demand by pickup hour</h2>
+<p>Peak 18:00 = 611,170 trips; quietest 04:00 = 39,977 (thousands).</p>
+<svg viewBox="0 0 220 56" width="220" height="56">
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="0.0,35.4 9.6,40.5 19.1,43.9 28.7,46.2 38.3,48.0 47.8,47.6 57.4,43.2 67.0,34.9 76.5,28.2 86.1,24.9 95.7,22.9 105.2,20.7 114.8,17.9 124.3,17.0 133.9,14.5 143.5,13.5 153.0,12.7 162.6,9.5 172.2,8.0 181.7,13.3 191.3,17.2 200.9,17.4 210.4,20.9 220.0,28.4"/>
+<text x="0" y="54" font-size="7" fill="#6b84a1">00:00</text>
+<text x="220" y="54" text-anchor="end" font-size="7" fill="#6b84a1">23:00</text>
+</svg>
+<h2>3. Top 5 pickup zones by revenue</h2>
+<p>JFK leads revenue ($31.0M); Midtown Center leads trips (420,942).</p>
+<div class="chart">
+<div class="r">
+<span class="l">Midtown Center</span>
+<span class="b" style="width:53px">
+</span>
+<span>$10.2M</span>
+</div>
+<div class="r">
+<span class="l">Upper East Side South</span>
+<span class="b" style="width:43px">
+</span>
+<span>$8.3M</span>
+</div>
+<div class="r">
+<span class="l">JFK Airport</span>
+<span class="b" style="width:160px">
+</span>
+<span>$31.0M</span>
+</div>
+<div class="r">
+<span class="l">Upper East Side North</span>
+<span class="b" style="width:41px">
+</span>
+<span>$7.9M</span>
+</div>
+<div class="r">
+<span class="l">Midtown East</span>
+<span class="b" style="width:39px">
+</span>
+<span>$7.5M</span>
+</div>
+</div>
+<h2>4. Tips by payment type</h2>
+<p>Card = 84.06% of clean trips, 95.16% tipped; cash tips are not recorded by TLC. Credit card: 7,113,973, tip 25.37%; Cash: 1,249,529, tip 0.00%; Dispute: 69,335, tip 0.10%; No charge: 30,329, tip 0.03%.</p>
+<h2>5. Airport vs city pickups</h2>
+<p>Airport pickups (Newark, JFK, LaGuardia) = 7.77% of clean trips.</p>
+<table>
+<tr>
+<th>airport</th>
+<th>trips</th>
+<th>mi</th>
+<th>min</th>
+<th>total</th>
+<th>speed</th>
+</tr>
+<tr>
+<td>No</td>
+<td>7,805,696</td>
+<td>2.4</td>
+<td>13.74</td>
+<td>$23.34</td>
+<td>10.09 mph</td>
+</tr>
+<tr>
+<td>Yes</td>
+<td>657,470</td>
+<td>13.29</td>
+<td>35.25</td>
+<td>$74.38</td>
+<td>24.15 mph</td>
+</tr>
+</table>
+<h2>6. Traffic speed by pickup hour</h2>
+<p>Fastest 05:00 = 19.58 mph; slowest 17:00 = 9.58 mph.</p>
+<svg viewBox="0 0 220 56" width="220" height="56">
+<polyline fill="none" stroke="#fbbf24" stroke-width="2" points="0.0,29.6 9.6,32.1 19.1,31.8 28.7,27.0 38.3,14.6 47.8,8.0 57.4,22.2 67.0,35.0 76.5,42.7 86.1,43.4 95.7,44.3 105.2,46.5 114.8,46.6 124.3,46.2 133.9,47.1 143.5,48.0 153.0,47.3 162.6,48.0 172.2,46.0 181.7,41.1 191.3,37.1 200.9,35.2 210.4,33.8 220.0,30.0"/>
+<text x="0" y="54" font-size="7" fill="#6b84a1">00:00</text>
+<text x="220" y="54" text-anchor="end" font-size="7" fill="#6b84a1">23:00</text>
+</svg>
+</html>
