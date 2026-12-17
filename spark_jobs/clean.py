@@ -44,8 +44,13 @@ def select_columns(df: DataFrame) -> DataFrame:
     return df.select(*(F.col(c) for c in TRIP_COLUMNS))
 
 
-def clean_trips(df: DataFrame, zones: DataFrame | None = None) -> DataFrame:
-    """Apply Q1 2024 validity rules, derive analysis fields, and optionally join pickup zones."""
+def clean_trips(
+    df: DataFrame,
+    zones: DataFrame | None = None,
+    start_date: str = START_DATE,
+    end_date: str = END_DATE,
+) -> DataFrame:
+    """Apply validity rules for [start_date, end_date), derive fields, and optionally join zones."""
     df = select_columns(df)
     pickup = F.col("tpep_pickup_datetime")
     dropoff = F.col("tpep_dropoff_datetime")
@@ -58,8 +63,8 @@ def clean_trips(df: DataFrame, zones: DataFrame | None = None) -> DataFrame:
     valid = (
         pickup.isNotNull()
         & dropoff.isNotNull()
-        & (pickup >= F.lit(START_DATE).cast("timestamp"))
-        & (pickup < F.lit(END_DATE).cast("timestamp"))
+        & (pickup >= F.lit(str(start_date)).cast("timestamp"))
+        & (pickup < F.lit(str(end_date)).cast("timestamp"))
         & (dropoff > pickup)
         & (duration >= 1.0)
         & (duration <= 240.0)
