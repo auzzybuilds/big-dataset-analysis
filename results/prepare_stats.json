@@ -1,0 +1,25 @@
+{
+  "raw_rows": 9554778,
+  "clean_rows": 8463166,
+  "dropped_rows": 1091612,
+  "retained_pct": 88.58,
+  "pickup_date_partitions": 91,
+  "clean_seconds": 35.89,
+  "monthly": [
+    {
+      "pickup_month": "2024-01",
+      "trips": 2715693,
+      "revenue": 73257662.56
+    },
+    {
+      "pickup_month": "2024-02",
+      "trips": 2716284,
+      "revenue": 73305777.96
+    },
+    {
+      "pickup_month": "2024-03",
+      "trips": 3031189,
+      "revenue": 84556173.24
+    }
+  ]
+}
