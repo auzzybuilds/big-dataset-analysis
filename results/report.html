@@ -3,9 +3,9 @@
 <title>NYC Yellow Taxi - Q1 2024</title>
 <style>body{font:12px/1.45 system-ui,Arial,sans-serif;background:#0b1220;color:#dbe7f5;margin:0;padding:16px}h1{font-size:19px;margin:0 0 3px}h2{font-size:13px;margin:13px 0 2px;color:#7dd3fc}p{margin:0 0 5px;color:#9fb3c8;font-size:11px}table{border-collapse:collapse;font-size:10px;margin:3px 0}td,th{border-bottom:1px solid #1e3a56;padding:2px 5px;text-align:left}th{color:#7dd3fc}.chart{background:#0d2137;border:1px solid #1e3a56;border-radius:6px;padding:4px 8px;margin:4px 0}.r{display:flex;align-items:center;gap:5px;height:14px;font-size:9.5px}.l{width:118px;color:#9fb3c8;overflow:hidden;white-space:nowrap}.b{display:inline-block;height:7px;border-radius:3px;background:linear-gradient(90deg,#38bdf8,#2dd4bf)}svg{background:#0d2137;border:1px solid #1e3a56;border-radius:6px;margin:3px 0;display:block}</style>
 <h1>NYC Yellow Taxi - January-March 2024</h1>
-<p>PySpark local[2] - 8,463,166 clean trips - 91 pickup_date partitions - 35.89 s clean/write</p>
+<p>PySpark local[2] - 8,463,166 clean trips - 91 pickup_date partitions - 35.89 s clean/write - avg total $27.31</p>
 <h2>1. Monthly volume and revenue</h2>
-<p>8,463,166 clean trips / 9,554,778 raw rows (88.58% kept). March leads: 3,031,189 trips, $84.6M total amount.</p>
+<p>8,463,166 clean trips from 9,554,778 raw rows (88.58% kept); $231.1M total amount and $29.5M recorded tips. 2024-03 leads: 3,031,189 trips, $84.6M (last month vs first: +11.6% trips).</p>
 <div class="chart">
 <div class="r">
 <span class="l">2024-01</span>
@@ -47,50 +47,50 @@
 </div>
 </div>
 <h2>2. Demand by pickup hour</h2>
-<p>Peak 18:00 = 611,170 trips; quietest 04:00 = 39,977 (thousands).</p>
+<p>Peak 18:00 = 611,170 trips; quietest 04:00 = 39,977; highest average total 05:00 = $37.54 (thousands in chart).</p>
 <svg viewBox="0 0 220 56" width="220" height="56">
 <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="0.0,35.4 9.6,40.5 19.1,43.9 28.7,46.2 38.3,48.0 47.8,47.6 57.4,43.2 67.0,34.9 76.5,28.2 86.1,24.9 95.7,22.9 105.2,20.7 114.8,17.9 124.3,17.0 133.9,14.5 143.5,13.5 153.0,12.7 162.6,9.5 172.2,8.0 181.7,13.3 191.3,17.2 200.9,17.4 210.4,20.9 220.0,28.4"/>
 <text x="0" y="54" font-size="7" fill="#6b84a1">00:00</text>
 <text x="220" y="54" text-anchor="end" font-size="7" fill="#6b84a1">23:00</text>
 </svg>
-<h2>3. Top 5 pickup zones by revenue</h2>
-<p>JFK leads revenue ($31.0M); Midtown Center leads trips (420,942).</p>
+<h2>3. Top 5 pickup zones by trips</h2>
+<p>Midtown Center leads trips (420,942); JFK Airport leads revenue ($31.0M from 385,936 trips, 13.41% of revenue).</p>
 <div class="chart">
 <div class="r">
 <span class="l">Midtown Center</span>
-<span class="b" style="width:53px">
+<span class="b" style="width:160px">
 </span>
-<span>$10.2M</span>
+<span>421k</span>
 </div>
 <div class="r">
 <span class="l">Upper East Side South</span>
-<span class="b" style="width:43px">
+<span class="b" style="width:157px">
 </span>
-<span>$8.3M</span>
+<span>413k</span>
 </div>
 <div class="r">
 <span class="l">JFK Airport</span>
-<span class="b" style="width:160px">
+<span class="b" style="width:147px">
 </span>
-<span>$31.0M</span>
+<span>386k</span>
 </div>
 <div class="r">
 <span class="l">Upper East Side North</span>
-<span class="b" style="width:41px">
+<span class="b" style="width:146px">
 </span>
-<span>$7.9M</span>
+<span>385k</span>
 </div>
 <div class="r">
 <span class="l">Midtown East</span>
-<span class="b" style="width:39px">
+<span class="b" style="width:120px">
 </span>
-<span>$7.5M</span>
+<span>315k</span>
 </div>
 </div>
 <h2>4. Tips by payment type</h2>
-<p>Card = 84.06% of clean trips, 95.16% tipped; cash tips are not recorded by TLC. Credit card: 7,113,973, tip 25.37%; Cash: 1,249,529, tip 0.00%; Dispute: 69,335, tip 0.10%; No charge: 30,329, tip 0.03%.</p>
+<p>Credit card: 7,113,973 trips, 95.16% tipped, avg tip 25.37%; Cash: 1,249,529 trips, 0.00% tipped, avg tip 0.00%; Dispute: 69,335 trips, 0.10% tipped, avg tip 0.10%; No charge: 30,329 trips, 0.08% tipped, avg tip 0.03%. Credit card = 84.06% of clean trips; 95.16% of card trips recorded a tip. TLC does not record cash tips.</p>
 <h2>5. Airport vs city pickups</h2>
-<p>Airport pickups (Newark, JFK, LaGuardia) = 7.77% of clean trips.</p>
+<p>Airport pickups (Newark, JFK, LaGuardia) = 7.77% of clean trips; airport average total $74.38 vs city $23.34.</p>
 <table>
 <tr>
 <th>airport</th>
