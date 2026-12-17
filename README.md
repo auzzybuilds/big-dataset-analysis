@@ -53,7 +53,7 @@ Limits: the pipeline is hard-coded to Q1 2024 (`spark_jobs/clean.py`); other mon
 ## How it works
 
 1. `download_data.py` validates `YYYY-MM` months, streams TLC Parquet and the zone CSV into `data/raw/` via `.part` files with retries, and skips existing files unless `--force` is passed.
-2. `session.py` enables bundled Java 17 (`jdk4py`) or `JAVA_HOME` and builds a UTC SparkSession with Snappy output.
+2. `session.py` enables bundled Java 17 (`jdk4py`) and builds a UTC SparkSession with Snappy output.
 3. `prepare.py` finds raw files, caches raw trips, calls `clean_trips` (filters, derived fields, zone broadcast join), writes Parquet partitioned by `pickup_date`, reads it back, and writes `results/prepare_stats.json`.
 4. `analyze.py` caches the curated data, runs the six functions in `queries.py`, and writes each CSV plus `results/summary.json`.
 5. `scripts/build_report.py` renders `results/report.html` from the CSVs with all narrative numbers computed from data; `scripts/build_preview.py` renders `docs/report-preview.svg`.
