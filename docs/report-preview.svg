@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="270" viewBox="0 0 740 270" font-family="Segoe UI,Arial,sans-serif">
+<rect width="740" height="270" rx="10" fill="#0b1220"/>
+<text x="20" y="28" fill="#edf5ff" font-size="16" font-weight="700">NYC Yellow Taxi - Jan-Mar 2024 - 8,463,166 clean trips</text>
+<text x="20" y="44" fill="#6b84a1" font-size="10">PySpark 3.5.3 - 9,554,778 raw rows -> 91 pickup_date partitions - results/q*.csv</text>
+<text x="20" y="70" fill="#7dd3fc" font-size="11">Monthly trips (thousands)</text>
+<rect x="34" y="110.7" width="30" height="127.3" rx="3" fill="#38bdf8"/><text x="49" y="105.7" fill="#dbe7f5" font-size="9" text-anchor="middle">2716k</text><text x="49" y="252" fill="#9fb3c8" font-size="9" text-anchor="middle">2024-01</text>
+<rect x="78" y="110.7" width="30" height="127.3" rx="3" fill="#38bdf8"/><text x="93" y="105.7" fill="#dbe7f5" font-size="9" text-anchor="middle">2716k</text><text x="93" y="252" fill="#9fb3c8" font-size="9" text-anchor="middle">2024-02</text>
+<rect x="122" y="95.9" width="30" height="142.1" rx="3" fill="#38bdf8"/><text x="137" y="90.9" fill="#dbe7f5" font-size="9" text-anchor="middle">3031k</text><text x="137" y="252" fill="#9fb3c8" font-size="9" text-anchor="middle">2024-03</text>
+<text x="210" y="70" fill="#7dd3fc" font-size="11">Trips by pickup hour (thousands; peak 611k at 18:00)</text>
+<polyline fill="none" stroke="#2dd4bf" stroke-width="2" points="210.0,181.1 220.0,198.0 230.0,209.4 240.0,216.9 250.0,222.8 260.0,221.5 270.0,207.0 280.0,179.5 290.0,157.4 300.0,146.7 310.0,139.9 320.0,132.7 330.0,123.7 340.0,120.5 350.0,112.3 360.0,108.9 370.0,106.5 380.0,95.9 390.0,91.0 400.0,108.3 410.0,121.2 420.0,121.8 430.0,133.5 440.0,158.2"/>
+<text x="210.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">00</text>
+<text x="270.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">06</text>
+<text x="330.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">12</text>
+<text x="390.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">18</text>
+<text x="440.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">23</text>
+<text x="485" y="70" fill="#7dd3fc" font-size="11">Avg speed by pickup hour (mph; low 9.58 at 17:00)</text>
+<polyline fill="none" stroke="#fbbf24" stroke-width="2" points="485.0,160.6 495.0,168.0 505.0,166.9 515.0,153.3 525.0,117.4 535.0,98.4 545.0,139.2 555.0,176.2 565.0,198.5 575.0,200.6 585.0,203.2 595.0,209.4 605.0,209.7 615.0,208.7 625.0,211.1 635.0,213.7 645.0,211.7 655.0,213.8 665.0,208.0 675.0,193.9 685.0,182.4 695.0,176.7 705.0,172.8 715.0,161.8"/>
+<text x="485.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">00</text>
+<text x="545.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">06</text>
+<text x="605.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">12</text>
+<text x="665.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">18</text>
+<text x="715.0" y="246" fill="#9fb3c8" font-size="9" text-anchor="middle">23</text>
+</svg>
