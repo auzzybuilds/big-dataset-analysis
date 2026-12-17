@@ -1,0 +1,5 @@
+payment_label,trips,avg_fare,avg_tip,avg_tip_pct,total_tips,tipped_pct
+Credit card,7113973,18.31,4.15,25.37,29545784.08,95.16
+Cash,1249529,18.22,0.0,0.0,239.79,0.0
+Dispute,69335,19.53,0.01,0.1,1018.42,0.1
+No charge,30329,17.4,0.01,0.03,187.17,0.08
