@@ -1,80 +1,59 @@
-# Big Dataset Analysis - NYC Yellow Taxi (Jan-Mar 2024)
+# Big Dataset Analysis - NYC Yellow Taxi (Q1 2024)
 
-PySpark batch pipeline over NYC TLC Yellow Taxi Parquet: **9,554,778 raw rows -> 8,463,166 clean trips -> 91 `pickup_date` partitions -> 6 questions**, exported as CSV and an offline HTML report.
+[![CI](https://github.com/auzzybuilds/big-dataset-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/auzzybuilds/big-dataset-analysis/actions/workflows/ci.yml)
 
-![Results preview](docs/report-preview.svg)
+PySpark batch job that cleans 9.55M NYC yellow taxi trips and answers six questions on monthly revenue, demand by hour, pickup zones, tips, airport trips and traffic speed.
 
-## Architecture
+![Taxi results preview](docs/report-preview.svg)
 
-```
-TLC CloudFront Parquet 2024-01..03 (160.4 MB) + zone lookup
-   | download_data.py (raw gitignored)
-   v
-data/raw -> spark_jobs/prepare.py (validate, filter, derive, join zones)
-   v
-data/curated/trips_by_date/pickup_date=YYYY-MM-DD/ (91 Snappy partitions)
-   | spark_jobs/analyze.py (6 queries)
-   v
-results/q1_monthly.csv ... q6_speed_by_hour.csv + prepare_stats.json
-   | scripts/build_report.py
-   v
-results/report.html (CSS bars + inline SVG, no JS/CDN)
-```
+**Real result:** 9,554,778 raw rows -> 8,463,166 clean trips (88.58%) -> 91 `pickup_date` partitions; $231,119,613.76 total amount, $29,547,229.46 recorded tips, peak 611,170 trips at 18:00, JFK Airport $31.0M revenue (13.41% of total).
 
-## Dataset and run
+## Questions and results
 
-Source: TLC CloudFront, 160,389,205 bytes of Parquet + 12,331-byte zone CSV; raw and curated data are not committed. Needs Python 3.10+ (tested 3.12, Linux, 2 vCPU, 3.8 GB RAM) and ~3 GB disk.
+| # | Question | Answer |
+|---|---|---|
+| 1 | Monthly trips and revenue | Jan 2,715,693 / $73.26M; Feb 2,716,284 / $73.31M; Mar 3,031,189 / $84.56M (+11.6% trips) |
+| 2 | Demand by pickup hour | Peak 18:00 = 611,170 trips; quietest 04:00 = 39,977; highest avg total 05:00 = $37.54 |
+| 3 | Top pickup zones | Midtown Center leads trips (420,942); JFK leads revenue ($31.00M, 385,936 trips, avg $80.33) |
+| 4 | Tips by payment | Card 7,113,973 trips (84.06%), 95.16% tipped, avg tip 25.37% of fare; cash 14.76%, tips not recorded by TLC |
+| 5 | Airport vs city | Airport (zones 1/132/138) 657,470 trips (7.77%): 13.29 mi, 35.25 min, $74.38, 24.15 mph; city 92.23%: 2.40 mi, 13.74 min, $23.34, 10.09 mph |
+| 6 | Speed by pickup hour | Fastest 05:00 = 19.58 mph; slowest 17:00 = 9.58 mph |
+
+Full tables and timings: [docs/RESULTS.md](docs/RESULTS.md), [docs/HOURLY.md](docs/HOURLY.md). Raw CSVs: `results/q*.csv`. Offline HTML report: `results/report.html`.
+
+## Run from a fresh clone
+
+Needs Python 3.10+ (tested 3.12), network access and about 3 GB of disk. Source: NYC TLC CloudFront Parquet (160,389,205 bytes for Jan-Mar 2024) plus the taxi zone lookup CSV. Raw and curated data are gitignored.
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python download_data.py
-PYTHONPATH=. .venv/bin/python -m spark_jobs.prepare   # ~40 s
-PYTHONPATH=. .venv/bin/python -m spark_jobs.analyze   # 10.5 s queries (+ ~25 s cache)
-.venv/bin/python scripts/build_report.py
-PYTHONPATH=. .venv/bin/pytest -q                      # 2 passed in 16.1 s
+git clone https://github.com/auzzybuilds/big-dataset-analysis.git
+cd big-dataset-analysis
+bash scripts/run_all.sh
 ```
 
-`bash scripts/run_all.sh` runs all steps. `requirements.txt` pins `jdk4py==17.0.9.2` (Java 17) and `setuptools`: Spark 3.5.3 fails on jdk4py's JDK 25 (`getSubject is not supported`), and `toPandas()` needs `distutils` on Python 3.12. Spark uses `local[2]`, 1500 MB driver, 8 shuffle partitions; `Airport_fee` (capital A) is checked at read time.
+`run_all.sh` creates `.venv`, installs `requirements.txt`, downloads the data, runs `spark_jobs.prepare`, `spark_jobs.analyze`, `scripts/build_report.py`, `scripts/build_preview.py` and `pytest`. It takes about 2-3 minutes on 2 vCPU and was run end to end from a fresh copy on 2026-12-17 UTC with exit code 0. Individual commands are in `scripts/run_all.sh`.
 
-## Measured results (2026-12-17 UTC)
+## Measured results and environment
 
-| Stage | Result |
-|---|---|
-| Raw -> clean rows | 9,554,778 -> 8,463,166 (88.58%); 1,091,612 dropped (11.42%, combined) |
-| Parquet write | 91 `pickup_date` partitions, 35.89 s clean + write |
-| Six queries after cache | 10.48 s total (2.82, 1.19, 2.09, 1.61, 1.64, 1.12 s) |
-| Totals | $231,119,613.76 total; $29,547,229.46 tips; 11,288,956 passengers; avg fare $18.30, 3.25 mi, 15.41 min, $27.31/trip |
+Full run on 2026-12-17 UTC, Linux (2 vCPU, 3.8 GB RAM), PySpark 3.5.3, Java 17 via `jdk4py==17.0.9.2`, `local[2]`, driver 1500 MB, 8 shuffle partitions:
 
-1. **Monthly:** Jan 2,715,693 trips/$73.26M; Feb 2,716,284/$73.31M; Mar 3,031,189/$84.56M (+11.6% trips).
-2. **Hourly:** peak 18:00 (611,170 trips), low 04:00 (39,977); highest avg total 05:00 ($37.54).
-3. **Zones:** Midtown Center leads trips (420,942); JFK leads revenue ($31.00M, 385,936 trips, avg $80.33, 13.41% of revenue); LaGuardia 271,482/$17.90M.
-4. **Tips:** card 7,113,973 trips (84.06%), 95.16% tipped, avg $4.15 = 25.37% of fare; cash 1,249,529 (14.76%), ~$0 recorded (TLC omits cash tips).
-5. **Airport vs city:** airport (zones 1/132/138) 657,470 trips (7.77%): 13.29 mi, 35.25 min, $74.38, 24.15 mph; city 7,805,696 (92.23%): 2.40 mi, 13.74 min, $23.34, 10.09 mph.
-6. **Speed:** fastest 05:00 (19.58 mph); slowest 17:00 (9.58 mph), then 15:00 (9.59), 14:00 (9.81).
+- Clean + partitioned Parquet write: 35.89 s; 1,091,612 rows dropped (11.42%, one combined count).
+- Six queries after cache build: 10.48 s total (2.82, 1.19, 2.09, 1.61, 1.64, 1.12 s); cache + first scan about 25 s.
 
-Details: [RESULTS.md](docs/RESULTS.md), [HOURLY.md](docs/HOURLY.md); charts: [report.html](results/report.html); CSVs in `results/`; `summary.json` is gitignored.
+`requirements.txt` pins `pyspark==3.5.3`, `jdk4py==17.0.9.2` and `setuptools==84.2.1` because Spark 3.5 fails on JDK 25 and `toPandas()` needs `distutils` on Python 3.12. `Airport_fee` (capital A) is checked at read time.
 
-## Validation, tests, limits
+## Tests and CI
 
-Kept trips: pickup in Q1 2024 UTC; dropoff after pickup; 1-240 min; 0<distance<=200 mi; fare 0-1000; 0<total<=2000; passengers 0-8; location IDs 1-263; speed 1-80 mph. Derived: duration, distance, date/hour/month, day of week, speed, `tip_pct`, `is_airport`, `payment_label`, pickup borough/zone/service zone.
+GitHub Actions runs `PYTHONPATH=. python -m pytest -q` on every push (badge above). Local run: **11 passed in 14.82 s**.
 
-`PYTHONPATH=. .venv/bin/pytest -q` passes 2 tests in 16.1 s on a 10-row fixture (4 valid, 6 invalid) plus 3 zones: filtering, derived fields, zone join, all six queries.
+`tests/test_pipeline.py` covers cleaning and all validity filters, edge cases (zero fare, unknown payment, boundary duration/distance/passengers, 1 mph floor), missing-column error, all six queries, `prepare.py` writing/reading partitioned Parquet and its stats, missing inputs, month validation, downloader skip/force/cleanup, dynamic report generation, committed report freshness, and SVG preview rendering.
 
-Not verified: months after March 2024; cluster, cloud storage or orchestration; Windows/macOS; per-rule drop counts.
-
-## Lessons and next steps
-
-- Schema assertion at read time caught `Airport_fee`. Pin Java 17 and `setuptools` for Spark 3.5 on Python 3.12.
-- On 3.8 GB RAM cached data spills to disk; fine for 8.5M rows, but a cluster plus Delta/Iceberg would scale better.
-- Next: add months 04-12, per-rule data-quality counts, a scheduler, and a hosted dashboard.
+Limits: the pipeline is hard-coded to Q1 2024 (`spark_jobs/clean.py`); other months are not supported. Only local Spark mode was run: no cluster, cloud storage, orchestration or streaming. Per-rule drop counts were not measured. Not tested on Windows or macOS.
 
 ## How it works
 
-1. `download_data.py` streams TLC Parquet and zone CSV into `data/raw/` via `.part` files, skipping existing files.
-2. `session.py` enables `jdk4py` Java (or `JAVA_HOME`) and builds a UTC, Snappy SparkSession.
-3. `prepare.py` selects expected columns, caches and counts raw rows, then calls `clean_trips`.
-4. `clean.py` filters invalid trips, derives fields, renames location IDs, and broadcast-joins pickup zones.
-5. `prepare.py` writes Parquet by `pickup_date`, reads it back to verify counts and monthly totals, and saves `prepare_stats.json`.
-6. `analyze.py` caches curated data, runs the six `queries.py` functions, and writes each CSV plus `summary.json`.
-7. `scripts/build_report.py` renders the CSVs into offline `results/report.html`.
+1. `download_data.py` validates `YYYY-MM` months, streams TLC Parquet and the zone CSV into `data/raw/` via `.part` files with retries, and skips existing files unless `--force` is passed.
+2. `session.py` enables bundled Java 17 (`jdk4py`) or `JAVA_HOME` and builds a UTC SparkSession with Snappy output.
+3. `prepare.py` finds raw files, caches raw trips, calls `clean_trips` (filters, derived fields, zone broadcast join), writes Parquet partitioned by `pickup_date`, reads it back, and writes `results/prepare_stats.json`.
+4. `analyze.py` caches the curated data, runs the six functions in `queries.py`, and writes each CSV plus `results/summary.json`.
+5. `scripts/build_report.py` renders `results/report.html` from the CSVs with all narrative numbers computed from data; `scripts/build_preview.py` renders `docs/report-preview.svg`.
