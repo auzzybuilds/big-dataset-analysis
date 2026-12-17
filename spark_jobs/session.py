@@ -10,9 +10,9 @@ from pyspark.sql import SparkSession
 
 
 def ensure_java() -> None:
-    """Use the Java runtime bundled with the jdk4py wheel when JAVA_HOME is unset."""
+    """Always use the Java 17 runtime bundled with the jdk4py wheel."""
     java_home = str(jdk4py.JAVA_HOME)
-    os.environ.setdefault("JAVA_HOME", java_home)
+    os.environ["JAVA_HOME"] = java_home
     bin_dir = str(Path(java_home) / "bin")
     if bin_dir not in os.environ.get("PATH", "").split(os.pathsep):
         os.environ["PATH"] = bin_dir + os.pathsep + os.environ.get("PATH", "")
