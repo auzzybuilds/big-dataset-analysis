@@ -72,3 +72,7 @@ Limits: only Jan-Mar 2024 was processed on full TLC data (one window, 9.55M rows
 3. `prepare.py` finds raw files (selected months or all `yellow_tripdata_*.parquet`), derives the inclusive/exclusive date window, caches raw trips, calls `clean_trips` (filters, derived fields, zone broadcast join), writes Parquet partitioned by `pickup_date`, reads it back, and writes `results/prepare_stats.json` with `months` and `monthly`.
 4. `analyze.py` caches the curated data, runs the six functions in `queries.py`, and writes each CSV plus `results/summary.json`.
 5. `scripts/build_report.py` renders `results/report.html` from the CSVs with all narrative numbers and the month range label computed from data; `scripts/build_preview.py` renders `docs/report-preview.svg` from the same results.
+
+## License
+
+MIT © 2026 Auzzy. See [LICENSE](LICENSE).
