@@ -1,6 +1,6 @@
 # Big Dataset Analysis - NYC Yellow Taxi (Q1 2024)
 
-[![CI](https://github.com/auzzybuilds/big-dataset-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/auzzybuilds/big-dataset-analysis/actions/workflows/ci.yml)
+[![CI](https://github.com/verkstaddev/big-dataset-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/verkstaddev/big-dataset-analysis/actions/workflows/ci.yml)
 
 PySpark batch job that cleans 9.55M NYC yellow taxi trips and answers six questions on monthly revenue, demand by hour, pickup zones, tips, airport trips and traffic speed.
 
@@ -26,7 +26,7 @@ Full tables and timings: [docs/RESULTS.md](docs/RESULTS.md), [docs/HOURLY.md](do
 Needs Python 3.10+ (tested 3.12), network access and about 3 GB of disk. Source: NYC TLC CloudFront Parquet (160,389,205 bytes for Jan-Mar 2024) plus the taxi zone lookup CSV. Raw and curated data are gitignored.
 
 ```bash
-git clone https://github.com/auzzybuilds/big-dataset-analysis.git
+git clone https://github.com/verkstaddev/big-dataset-analysis.git
 cd big-dataset-analysis
 bash scripts/run_all.sh
 ```
